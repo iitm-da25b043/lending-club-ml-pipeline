@@ -1,14 +1,18 @@
-# Week 14 - Recommender Systems
+# Week 15 - End Semester Assignment - Lending Club ML Pipeline
 
-This is assignment for week 14 on Recommender Systems 
+This is an assignment for week 15 - End Semester on building ML Pipelines 
 
 ## Tasks
 
 A) Open the folder `src/` and complete the functions:
+There are two files in src - ml_pipeline.py & metrics.py.
+You need not modify the metrics.py file. Add functions to the ml_pipeline.py file. 
 
-I) complete the collaborative filtering in collaborative_filtering.py 
-II) implement alternating least squares in als.py
-III) complete slope one algorithm in slope_one.py
+I) implement an appropriate anomaly detection algorithm 
+II) add feature preprocessing
+III) implement an appropriate clustering algorithm
+IV) add a classification model to predict default probability
+V) Build a regression model to predict loan rate for a non-default applicant
 
 B) Testing your code
 
