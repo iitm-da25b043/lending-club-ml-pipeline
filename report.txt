@@ -1,0 +1,27 @@
+Write your learnings & observations about each problem after solving them. For each problem, summarize your findings in maximum of 250 words. Do not change any lines/formats already present here. Write you findings in the corresponding section. You can add new lines between sections. 
+
+1. Stage 1: Anomaly Detection
+
+
+
+2. Intermediate Stage: Feature Preprocessing 
+
+
+
+3. Stage 2: Clustering
+
+
+
+4. Stage 3: Classification
+
+
+
+5. Stage 4: Regression
+
+
+
+6. Overall Learning 
+
+
+
+## End of report. ##
