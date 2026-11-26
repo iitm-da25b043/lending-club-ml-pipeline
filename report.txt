@@ -1,26 +1,163 @@
-Write your learnings & observations about each problem after solving them. For each problem, summarize your findings in maximum of 250 words. Do not change any lines/formats already present here. Write you findings in the corresponding section. You can add new lines between sections. 
+Write your learnings & observations about each problem after solving them. For each problem, summarize your findings in maximum of 250 words. Do not change any lines/formats already present here. Write you findings in the corresponding section. You can add new lines between sections.
 
 1. Stage 1: Anomaly Detection
 
+It feels like a model for finding outliers wasnt needed. First I viewed
+rows with the anomaly mask flags, and most(and turned out to be all) were broken and not extereme customers. 4 rules found every flagged row (each found roughly 2.5k(+-0.1k) ,interestingly none overlapped).they were
+
+  
+    -   grade == "Z9" (not a real grade)            
+    -   home_ownership == "UNKNOWN_CORRUPTED"       
+    -   annual_inc <= 0                             
+    -   dti > 1000                                 
+  
+
+the detector is just these four checks(**only true anomalies were caught**).
+
+We get **F1 = 1.000** on train and both test batches. Exactly 5% of rows get
+dropped  so no real customers are lost.
+
+Initially tried z-score / IQR / isolation-type scores but by nature They threw out valid extremes (very high income, big loans), and they can't
+see categorical junk like grade Z9 at all. 
+
+However, the rules only cover the corruption types I observed in training. If
+the hidden data has different kind/value of junk, it'll be missed. Contamination percentages aren't used, since the rules decide by validity and not by a fixed fraction. A better version could add a fallback (robust z-score on the numeric columns,capped at contamination) for rows that pass the rules.
 
 
-2. Intermediate Stage: Feature Preprocessing 
+
+2. Intermediate Stage: Feature Preprocessing
+
+Clustering works on distances while the classifier and regressor are
+trees, so used a shared matrix with 2 blocks.
+
+**Block 1 is what the clustering sees**. The 5 numeric columns describing
+finances (income, DTI, FICO, open accounts, total accounts) were
+min-max scaled to 0-1 with train values (income log-transformed first, it
+is very skewed). Also 2 more one-hot groups:
+  - Loan term: a column for 36-month loans another for 60-month. 
+    The reason why it mattered was 60-month loans were defaulted
+    approx. twice as often and got rates about 4 % higher.
+  - Purpose group: I innovated to reduce the 13 purposes by grouping them
+    into:
+    refinancing existing debt (debt consolidation and credit card,
+    about 78% of loans) 
+    new spending (everything else). 
+    As 13 columns would let rare purposes like weddings dominate the distances.
+One-hot columns are 0 or 1, similar to scaled numerics.
+
+**Block 2 is for the trees and is multiplied by 0.001**. Trees split on
+quantiles, so this doesn't change them, but it keeps these columns out of
+the distances. It has loan amount, revolving utilisation, loan id (taken as proxy for issue date), grade one-hot (A to G), and newly grade one-hot times id, so that we get rate trend over time for each grade. Home ownership, verification
+status, purpose and state are plain integer codes, since one-hot for 50
+states adds many columns for little gain.
+
+There are no missing values, and anomaly rows are removed before fitting
+the scalers.
 
 
 
 3. Stage 2: Clustering
 
+I used DBSCAN code from the week 12 assignment, fitted on a random sample of 3000 train rows because it needs the full distance matrix. The 4 biggest clusters become
+centroids and every train and test row goes to the nearest one, so test
+data never refits. Decision to choose DBSCAN over k-means was because in a cluster consistency experminet and it gave the same clusters across seeds, and k-means didn't.
+
+Silhouette is about 0.83 on train and both test batches, with 4 clusters.
+
+The consistent clusters mentioned above simply turned out to be 			
+**term x purpose group**: 
+    - 36-month refinancing (largest segment about 60% )
+    - 36-month new spending
+    - 60-month refinancing 
+    - 60-month new spending. 
+Easily usable and makes sense as term and purpose define the loan and affect both default and pricing.
+
+The score depends a lot on how the columns are weighted. Keeping the same
+4 clusters and just scaling up the term/purpose columns pushes the
+silhouette to 0.91 (x2) and 0.98 (x10), and dropping the numeric columns
+gives 0.999. Not one assignment changes. So getting close to 1 was easy,
+but **it would only be gaming the metric**. I kept equal weights so income, DTI
+and FICO still count in the distances, and stayed at 0.83 . The silhouette
+shows how separated the chosen space is, not how useful the segments are.
+
 
 
 4. Stage 3: Classification
+
+I used gradient boosted regression trees (squared loss on the 0/1 label, so
+the output works like a default probability) 
+with 100 trees, depth 4 and >= 200 rows per leaf. 
+These settings were verified with a grid search on a
+20% validation split of train (depth 3-8, leaf size 50-800, up to 400
+trees). All good settings scored within about 0.002 of each other, so
+I kept these. The decision threshold is picked to maximise macro F1 on
+train, which gives 0.29.
+
+Macro F1 is about 0.63 on train and 0.62 on test, so there's no real
+overfitting.
+
+**The threshold matters more than the model** as only around 20% of loans
+default, so a 0.5 cut-off predicts too few defaults. Logistic regression
+went from about 0.59 to 0.62 just by tuning the threshold, and boosting
+added only a little./nothing only a failsafe.
+
+**Grade did the most work**: predicting each grade's
+default rate alone already gives about 0.61. In hindsight that makes sense as grade
+is Lending Club's(the company whose dataset we use) own risk score built from mostly the same applicant info.
+The rest is hard to predict because default also depends on what happens
+after the loan is issued (for ex:fired from job,medical emergency ), which isnt't part of data
+
+boosting learning rate uses the lr given & epochs unused.
 
 
 
 5. Stage 4: Regression
 
+I used the same boosting code and trained only on non-default loans: 
+100 trees, depth 6,>= 50 rows per leaf, with alpha as an L2 penalty on the leaf values.
+Again grid search found nothing better (about 0.005 changes in
+RMSE). Only very large leaf size lower bound was clearly worse, because the rare grades F and G will not be assigned independent leaves.
+
+RMSE around 1.05 % on train and 1.07 % on test .
+
+Again grade explains most of the rate as grade averages alone gave an RMSE of about 1.23, against 4.6 for predicting the overall average.
+ 
+**Time also gave a significant gain**. 
+    - Loan id increases with issue date, andLending Club raised rates for the lower grades during 2016 (around 4-6points for E and F). 
+    - Adding grade x time took ridge regression from about 1.20 to 1.12, and boosting brought it to 1.07. 
+    - If new data comes from a later period, the trees just use the latest time bucket, so the gain shrinks but predictions are reasonable.
+
+NOTE:Lending Club apparently sets rates by sub-grade (A1 to G5) and date, and
+**sub-grade isn't in the data**. Inside a grade the rate jumps between a few
+fixed values, one per sub-grade, and the other features can only partly
+guess which one applies. Most of the remaining error comes from that.
 
 
-6. Overall Learning 
+
+6. Overall Learning
+
+1. Understand the data before picking a model/tools. For anomaly detection,
+   first decide what to look for. Here they were invalid records,
+   so simple validity rules beat statistical outlier methods.
+2. Scores for unsupervised methods depend on the representation in this case
+   Silhouette changes with scaling, column weights and the number of
+   one-hot columns, so a high score can just mean a convenient space.
+   Clusters have to be judged by what they mean, so I chose **sense over
+   metric bashing**.
+3. usually real world data has a significant limit on prediction metrics. Comparing
+   with a simple baseline and an independent model might give an idea whether
+   reidual error is intrinsic or model underperforming.
+4. Tuning the decision threshold for the metric you're graded on is
+   important. With imbalanced classes 0.5 is senseless for macro F1,
+   and tuning it did about the same job as class weights.
+5. Preprocessing changes with model type.for ex: Distance-based methods
+   are sensitive to scale and encoding, trees are not.
+6. Small score differences are often noise, so tune on a validation
+   split and choose carefully considering gains and variation bwn test batches.
+7. **Statistical significance isn't the same as a useful effect** as one would expect     	from other courses. With ~190k rows, state had a tiny p-value but almost no 	practical effect, and testing many groups at once needs a correction like 	Bonferroni.
+8. A feature can encode/act as a proxy for something else, like loan id carrying time.
+   That helps, but it's risky if future data looks different, especially
+   for trees, which can't genaralise/extrapolate.
 
 
 

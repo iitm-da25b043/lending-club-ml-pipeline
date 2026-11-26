@@ -1,0 +1,118 @@
+{
+    "model_performance": {
+        "train_metrics": {
+            "stage1_f1": 1.0,
+            "stage2_silhouette": 0.8287673627524406,
+            "stage2_clusters": 4,
+            "stage3_macro_f1": 0.6336401702226908,
+            "stage4_rmse": 1.0463533637793359
+        },
+        "test_metrics": {
+            "batch_1": {
+                "stage1_f1": 1.0,
+                "stage2_silhouette": 0.8249588013981225,
+                "stage2_clusters": 4,
+                "stage3_macro_f1": 0.6230146346535961,
+                "stage4_rmse": 1.0654814898693818
+            },
+            "batch_2": {
+                "stage1_f1": 1.0,
+                "stage2_silhouette": 0.8274376748125851,
+                "stage2_clusters": 4,
+                "stage3_macro_f1": 0.6243743504819916,
+                "stage4_rmse": 1.0762570734060573
+            },
+            "average": {
+                "stage1_f1": 1.0,
+                "stage2_silhouette": 0.8261982381053539,
+                "stage3_macro_f1": 0.6236944925677939,
+                "stage4_rmse": 1.0708692816377194
+            }
+        }
+    },
+    "data_filtering_funnel": {
+        "train_funnel": {
+            "stage_0_raw_input": {
+                "count": 201400,
+                "pct_of_raw": 100.0,
+                "pct_stage_retained": 100.0
+            },
+            "stage_1_post_anomaly_clean": {
+                "count": 191330,
+                "pct_of_raw": 95.0,
+                "pct_stage_retained": 95.0
+            },
+            "stage_2_clustered_users": {
+                "count": 191330,
+                "pct_of_raw": 95.0,
+                "pct_stage_retained": 100.0
+            },
+            "stage_3_classified_defaults": {
+                "count": 191330,
+                "pct_of_raw": 95.0,
+                "pct_stage_retained": 100.0
+            },
+            "stage_4_regression_training_non_defaults": {
+                "count": 153762,
+                "pct_of_raw": 76.35,
+                "pct_stage_retained": 80.36
+            }
+        },
+        "test_funnels": {
+            "batch_1": {
+                "stage_0_raw_input": {
+                    "count": 40280,
+                    "pct_of_raw": 100.0,
+                    "pct_stage_retained": 100.0
+                },
+                "stage_1_post_anomaly_clean": {
+                    "count": 38266,
+                    "pct_of_raw": 95.0,
+                    "pct_stage_retained": 95.0
+                },
+                "stage_2_clustered_users": {
+                    "count": 38266,
+                    "pct_of_raw": 95.0,
+                    "pct_stage_retained": 100.0
+                },
+                "stage_3_classified_defaults": {
+                    "count": 38266,
+                    "pct_of_raw": 95.0,
+                    "pct_stage_retained": 100.0
+                },
+                "stage_4_regression_training_non_defaults": {
+                    "count": 30840,
+                    "pct_of_raw": 76.56,
+                    "pct_stage_retained": 80.59
+                }
+            },
+            "batch_2": {
+                "stage_0_raw_input": {
+                    "count": 40280,
+                    "pct_of_raw": 100.0,
+                    "pct_stage_retained": 100.0
+                },
+                "stage_1_post_anomaly_clean": {
+                    "count": 38266,
+                    "pct_of_raw": 95.0,
+                    "pct_stage_retained": 95.0
+                },
+                "stage_2_clustered_users": {
+                    "count": 38266,
+                    "pct_of_raw": 95.0,
+                    "pct_stage_retained": 100.0
+                },
+                "stage_3_classified_defaults": {
+                    "count": 38266,
+                    "pct_of_raw": 95.0,
+                    "pct_stage_retained": 100.0
+                },
+                "stage_4_regression_training_non_defaults": {
+                    "count": 30711,
+                    "pct_of_raw": 76.24,
+                    "pct_stage_retained": 80.26
+                }
+            }
+        }
+    }
+}

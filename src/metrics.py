@@ -19,7 +19,11 @@ def compute_f1_score(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     fn = np.sum((y_true == 1) & (y_pred == 0))
     precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
     recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    return 2 * (precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
+    return (
+        2 * (precision * recall) / (precision + recall)
+        if (precision + recall) > 0
+        else 0.0
+    )
 
 
 def compute_macro_f1(y_true: np.ndarray, y_pred: np.ndarray) -> float:
@@ -39,20 +43,20 @@ def compute_rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def compute_silhouette_score(
-    X: np.ndarray, 
-    labels: np.ndarray, 
-    batch_size: int = 1000, 
-    max_samples: int = 10000, 
-    random_state: int = 42
+    X: np.ndarray,
+    labels: np.ndarray,
+    batch_size: int = 1000,
+    max_samples: int = 10000,
+    random_state: int = 42,
 ) -> float:
     """
     Computes Silhouette Score optimized for low-end hardware and large datasets.
-    
+
     Memory Complexity: O(batch_size * N) instead of O(N^2 * D)
     """
     n_samples = X.shape[0]
     unique_labels = np.unique(labels)
-    
+
     if len(unique_labels) < 2 or n_samples <= len(unique_labels):
         return 0.0
 
@@ -112,6 +116,5 @@ def compute_silhouette_score(
     denom = np.maximum(a, b)
     denom[denom == 0] = 1.0  # Avoid division by zero
     sil_samples = (b - a) / denom
-    
-    return float(np.mean(sil_samples))
 
+    return float(np.mean(sil_samples))
